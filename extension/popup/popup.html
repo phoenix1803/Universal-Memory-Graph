@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Memory Graph</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+    <div class="popup-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-title">
+                <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" />
+                    <circle cx="4" cy="6" r="2" />
+                    <circle cx="20" cy="6" r="2" />
+                    <circle cx="4" cy="18" r="2" />
+                    <circle cx="20" cy="18" r="2" />
+                    <line x1="6" y1="6" x2="9" y2="10" />
+                    <line x1="18" y1="6" x2="15" y2="10" />
+                    <line x1="6" y1="18" x2="9" y2="14" />
+                    <line x1="18" y1="18" x2="15" y2="14" />
+                </svg>
+                <h1>Memory Graph</h1>
+            </div>
+            <div class="header-actions">
+                <button id="refreshBtn" class="icon-btn" title="Refresh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6M1 20v-6h6" />
+                        <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+                    </svg>
+                </button>
+                <button id="settingsBtn" class="icon-btn" title="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3" />
+                        <path
+                            d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs">
+            <button class="tab active" data-tab="overview">Overview</button>
+            <button class="tab" data-tab="explorer">Explorer</button>
+            <button class="tab" data-tab="permissions">Permissions</button>
+            <button class="tab" data-tab="activity">Activity</button>
+        </nav>
+
+        <!-- Content Panels -->
+        <main class="content">
+
+            <!-- Overview Panel -->
+            <section id="overview-panel" class="panel active">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-total">-</div>
+                        <div class="stat-label">Total Nodes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-active">-</div>
+                        <div class="stat-label">Active</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-archived">-</div>
+                        <div class="stat-label">Archived</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-storage">-</div>
+                        <div class="stat-label">Storage</div>
+                    </div>
+                </div>
+
+                <!-- Pending Permissions -->
+                <div id="pending-permissions" class="section hidden">
+                    <h3 class="section-title warning-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        Pending Permission Requests
+                    </h3>
+                    <div id="pending-list" class="pending-list"></div>
+                </div>
+
+                <!-- Node Types Distribution -->
+                <div class="section">
+                    <h3 class="section-title">Node Types</h3>
+                    <div id="type-distribution" class="type-distribution"></div>
+                </div>
+
+                <!-- Decay Status -->
+                <div class="section">
+                    <h3 class="section-title">Memory Decay</h3>
+                    <div id="decay-status" class="decay-status">
+                        <div class="decay-info">
+                            <span class="decay-label">Status:</span>
+                            <span id="decay-enabled" class="badge">-</span>
+                        </div>
+                        <div class="decay-info">
+                            <span class="decay-label">At Risk:</span>
+                            <span id="decay-at-risk" class="at-risk-count">-</span>
+                        </div>
+                        <button id="run-decay-btn" class="btn btn-secondary btn-sm">Run Now</button>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="section">
+                    <h3 class="section-title">Quick Actions</h3>
+                    <div class="quick-actions">
+                        <button id="add-node-btn" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                            Add Node
+                        </button>
+                        <button id="export-btn" class="btn btn-secondary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Export
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Explorer Panel -->
+            <section id="explorer-panel" class="panel">
+                <!-- Search -->
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search nodes...">
+                    <select id="search-type">
+                        <option value="lexical">Lexical</option>
+                        <option value="semantic">Semantic</option>
+                    </select>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters">
+                    <select id="filter-type">
+                        <option value="">All Types</option>
+                        <option value="Concept">Concept</option>
+                        <option value="Person">Person</option>
+                        <option value="Project">Project</option>
+                        <option value="Note">Note</option>
+                        <option value="Event">Event</option>
+                    </select>
+                    <select id="filter-namespace">
+                        <option value="">All Namespaces</option>
+                    </select>
+                    <select id="filter-status">
+                        <option value="active">Active</option>
+                        <option value="archived">Archived</option>
+                        <option value="all">All</option>
+                    </select>
+                    <select id="sort-by">
+                        <option value="recent">Recent</option>
+                        <option value="relevance">Relevance</option>
+                        <option value="importance">Importance</option>
+                    </select>
+                </div>
+
+                <!-- Results -->
+                <div id="search-results" class="node-list">
+                    <div class="empty-state">
+                        <p>Search for nodes or browse your memory graph</p>
+                    </div>
+                </div>
+
+                <!-- Node Inspector (shown when node selected) -->
+                <div id="node-inspector" class="inspector hidden">
+                    <div class="inspector-header">
+                        <h3 id="inspector-title">Node Details</h3>
+                        <button id="close-inspector" class="icon-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="inspector-content" class="inspector-content"></div>
+                    <div class="inspector-actions">
+                        <button id="edit-node-btn" class="btn btn-secondary btn-sm">Edit</button>
+                        <button id="archive-node-btn" class="btn btn-secondary btn-sm">Archive</button>
+                        <button id="delete-node-btn" class="btn btn-danger btn-sm">Delete</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Permissions Panel -->
+            <section id="permissions-panel" class="panel">
+                <div class="section-header">
+                    <h3 class="section-title">Website Permissions</h3>
+                </div>
+                <div id="permissions-list" class="permissions-list">
+                    <div class="empty-state">
+                        <p>No permissions granted yet</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Activity Panel -->
+            <section id="activity-panel" class="panel">
+                <div class="section-header">
+                    <h3 class="section-title">Recent Activity</h3>
+                    <button id="clear-activity" class="btn btn-secondary btn-sm">Clear Old</button>
+                </div>
+                <div id="activity-list" class="activity-list">
+                    <div class="empty-state">
+                        <p>No recent activity</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Settings</h2>
+                    <button id="close-settings" class="icon-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <!-- Decay Settings -->
+                    <div class="settings-section">
+                        <h4>Memory Decay</h4>
+                        <label class="toggle-setting">
+                            <span>Enable Decay</span>
+                            <input type="checkbox" id="setting-decay-enabled">
+                            <span class="toggle"></span>
+                        </label>
+                        <label class="range-setting">
+                            <span>Decay Strength (λ)</span>
+                            <input type="range" id="setting-decay-lambda" min="0.01" max="0.5" step="0.01">
+                            <span id="decay-lambda-value">0.1</span>
+                        </label>
+                        <label class="range-setting">
+                            <span>Archive Threshold</span>
+                            <input type="range" id="setting-archive-threshold" min="0.01" max="0.5" step="0.01">
+                            <span id="archive-threshold-value">0.1</span>
+                        </label>
+                    </div>
+
+                    <!-- Embedding Settings -->
+                    <div class="settings-section">
+                        <h4>Embeddings</h4>
+                        <label class="toggle-setting">
+                            <span>Enable Embeddings</span>
+                            <input type="checkbox" id="setting-embeddings-enabled">
+                            <span class="toggle"></span>
+                        </label>
+                        <p class="setting-note">Enables semantic search. Uses local embedding model.</p>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    <div class="settings-section danger-zone">
+                        <h4>Danger Zone</h4>
+                        <button id="reset-all-btn" class="btn btn-danger">
+                            Reset All Data
+                        </button>
+                        <p class="setting-note">This will permanently delete all nodes, edges, and settings.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Node Modal -->
+        <div id="add-node-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add Node</h2>
+                    <button id="close-add-node" class="icon-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-node-form">
+                        <div class="form-group">
+                            <label for="node-type">Type</label>
+                            <select id="node-type" required>
+                                <option value="Concept">Concept</option>
+                                <option value="Person">Person</option>
+                                <option value="Project">Project</option>
+                                <option value="Note">Note</option>
+                                <option value="Event">Event</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="node-label">Label</label>
+                            <input type="text" id="node-label" required placeholder="Enter node label">
+                        </div>
+                        <div class="form-group">
+                            <label for="node-summary">Summary (optional)</label>
+                            <textarea id="node-summary" rows="3" placeholder="Enter a brief summary"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="node-namespace">Namespace</label>
+                            <select id="node-namespace" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="node-importance">Importance: <span id="importance-value">0.5</span></label>
+                            <input type="range" id="node-importance" min="0" max="1" step="0.1" value="0.5">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="cancel-add-node" class="btn btn-secondary">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Add Node</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Node Modal -->
+        <div id="edit-node-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Edit Node</h2>
+                    <button id="close-edit-node" class="icon-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-node-form">
+                        <input type="hidden" id="edit-node-id">
+                        <div class="form-group">
+                            <label for="edit-node-type">Type</label>
+                            <select id="edit-node-type" required>
+                                <option value="Concept">Concept</option>
+                                <option value="Person">Person</option>
+                                <option value="Project">Project</option>
+                                <option value="Note">Note</option>
+                                <option value="Event">Event</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-node-label">Label</label>
+                            <input type="text" id="edit-node-label" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-node-summary">Summary</label>
+                            <textarea id="edit-node-summary" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-node-importance">Importance: <span
+                                    id="edit-importance-value">0.5</span></label>
+                            <input type="range" id="edit-node-importance" min="0" max="1" step="0.1" value="0.5">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="cancel-edit-node" class="btn btn-secondary">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permission Request Modal -->
+        <div id="permission-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Permission Request</h2>
+                </div>
+                <div class="modal-body">
+                    <p id="permission-origin" class="permission-origin"></p>
+                    <p class="permission-message">This website is requesting access to your Memory Graph.</p>
+
+                    <div class="form-group">
+                        <label>Permission Level</label>
+                        <select id="grant-permission-level">
+                            <option value="READ_ONLY">Read Only</option>
+                            <option value="WRITE_ONLY">Write Only</option>
+                            <option value="FULL">Full Access</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Namespace Access</label>
+                        <select id="grant-namespace-access" multiple></select>
+                        <p class="setting-note">Hold Ctrl to select multiple. Leave empty for all namespaces.</p>
+                    </div>
+
+                    <div class="form-actions">
+                        <button id="deny-permission" class="btn btn-secondary">Deny</button>
+                        <button id="grant-permission" class="btn btn-primary">Grant Access</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>

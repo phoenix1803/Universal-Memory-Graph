@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Memory Graph - Test Page</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #e8e8e8;
+        }
+
+        h1 {
+            color: #6366f1;
+        }
+
+        h2 {
+            color: #a5b4fc;
+            margin-top: 30px;
+        }
+
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        button.secondary {
+            background: #475569;
+        }
+
+        button.secondary:hover {
+            background: #5a6b7d;
+        }
+
+        .output {
+            background: #0f3460;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .status.connected {
+            background: #10b981;
+        }
+
+        .status.disconnected {
+            background: #ef4444;
+        }
+
+        .section {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        input,
+        select,
+        textarea {
+            background: #1f2940;
+            border: 1px solid #2d3a50;
+            color: #e8e8e8;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🧠 Universal Memory Graph <span id="status" class="status disconnected">Not Connected</span></h1>
+    <p>Test page for the Universal Memory Graph Chrome Extension API</p>
+
+    <div class="section">
+        <h2>1. Request Access</h2>
+        <p>First, request access from the extension. The user will be prompted to grant permission.</p>
+        <select id="accessLevel">
+            <option value="READ_ONLY">Read Only</option>
+            <option value="WRITE_ONLY">Write Only</option>
+            <option value="FULL" selected>Full Access</option>
+        </select>
+        <button onclick="requestAccess()">Request Access</button>
+        <div id="accessOutput" class="output">Click "Request Access" to begin</div>
+    </div>
+
+    <div class="section">
+        <h2>2. Add Node</h2>
+        <label>Type:</label>
+        <select id="nodeType">
+            <option value="Concept">Concept</option>
+            <option value="Person">Person</option>
+            <option value="Project">Project</option>
+            <option value="Note">Note</option>
+            <option value="Event">Event</option>
+        </select>
+        <label>Label:</label>
+        <input type="text" id="nodeLabel" placeholder="Node label" value="Test Concept">
+        <label>Summary:</label>
+        <textarea id="nodeSummary" rows="2"
+            placeholder="Optional summary">This is a test node created from the example page.</textarea>
+        <label>Namespace:</label>
+        <input type="text" id="nodeNamespace" placeholder="Namespace" value="test-app">
+        <br>
+        <button onclick="addNode()">Add Node</button>
+        <div id="addNodeOutput" class="output"></div>
+    </div>
+
+    <div class="section">
+        <h2>3. Search Nodes</h2>
+        <input type="text" id="searchQuery" placeholder="Search query" value="test">
+        <select id="searchType">
+            <option value="lexical">Lexical Search</option>
+            <option value="semantic">Semantic Search</option>
+        </select>
+        <button onclick="searchNodes()">Search</button>
+        <div id="searchOutput" class="output"></div>
+    </div>
+
+    <div class="section">
+        <h2>4. Get Node</h2>
+        <input type="text" id="getNodeId" placeholder="Node ID">
+        <label><input type="checkbox" id="includeRelations" checked> Include Relations</label>
+        <button onclick="getNode()">Get Node</button>
+        <div id="getNodeOutput" class="output"></div>
+    </div>
+
+    <div class="section">
+        <h2>5. Add Edge</h2>
+        <label>From Node ID:</label>
+        <input type="text" id="edgeFrom" placeholder="Source node ID">
+        <label>To Node ID:</label>
+        <input type="text" id="edgeTo" placeholder="Target node ID">
+        <label>Relation:</label>
+        <input type="text" id="edgeRelation" placeholder="Relation type" value="relates_to">
+        <br>
+        <button onclick="addEdge()">Add Edge</button>
+        <div id="addEdgeOutput" class="output"></div>
+    </div>
+
+    <script>
+        let api = null;
+        let lastCreatedNodeId = null;
+
+        // Check for API on load
+        function checkAPI() {
+            if (window.UniversalMemoryGraph?.isAvailable()) {
+                api = window.UniversalMemoryGraph;
+                document.getElementById('status').textContent = 'API Ready';
+                document.getElementById('status').className = 'status connected';
+                return true;
+            }
+            return false;
+        }
+
+        // Wait for API
+        window.addEventListener('UniversalMemoryGraphReady', () => {
+            api = window.UniversalMemoryGraph;
+            document.getElementById('status').textContent = 'Connected';
+            document.getElementById('status').className = 'status connected';
+            log('accessOutput', 'Memory Graph API ready! Version: ' + api.version);
+        });
+
+        // Check immediately
+        setTimeout(() => {
+            if (!checkAPI()) {
+                log('accessOutput', 'Waiting for Memory Graph extension...\nMake sure the extension is installed and enabled.');
+            }
+        }, 500);
+
+        function log(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (typeof message === 'object') {
+                el.textContent = JSON.stringify(message, null, 2);
+            } else {
+                el.textContent = message;
+            }
+        }
+
+        async function requestAccess() {
+            if (!api) {
+                log('accessOutput', 'Error: Memory Graph API not available');
+                return;
+            }
+
+            try {
+                const level = document.getElementById('accessLevel').value;
+                log('accessOutput', 'Requesting ' + level + ' access...');
+
+                const result = await api.requestAccess({ requestedLevel: level });
+                log('accessOutput', result);
+
+                if (result.granted) {
+                    document.getElementById('status').textContent = 'Access Granted';
+                }
+            } catch (error) {
+                log('accessOutput', 'Error: ' + error.message);
+            }
+        }
+
+        async function addNode() {
+            if (!api) {
+                log('addNodeOutput', 'Error: Memory Graph API not available');
+                return;
+            }
+
+            try {
+                const node = {
+                    type: document.getElementById('nodeType').value,
+                    label: document.getElementById('nodeLabel').value,
+                    summary: document.getElementById('nodeSummary').value,
+                    namespace: document.getElementById('nodeNamespace').value,
+                    importanceScore: 0.7
+                };
+
+                log('addNodeOutput', 'Creating node...');
+                const result = await api.addNode(node);
+                log('addNodeOutput', result);
+
+                if (result.success) {
+                    lastCreatedNodeId = result.node.id;
+                    document.getElementById('getNodeId').value = lastCreatedNodeId;
+                    document.getElementById('edgeFrom').value = lastCreatedNodeId;
+                }
+            } catch (error) {
+                log('addNodeOutput', 'Error: ' + error.message);
+            }
+        }
+
+        async function searchNodes() {
+            if (!api) {
+                log('searchOutput', 'Error: Memory Graph API not available');
+                return;
+            }
+
+            try {
+                const query = document.getElementById('searchQuery').value;
+                const type = document.getElementById('searchType').value;
+
+                log('searchOutput', 'Searching...');
+
+                let result;
+                if (type === 'semantic') {
+                    result = await api.semanticQuery({ text: query, limit: 10 });
+                } else {
+                    result = await api.query({ text: query, limit: 10 });
+                }
+
+                log('searchOutput', result);
+
+                // Update get node ID with first result
+                if (result.results && result.results.length > 0) {
+                    document.getElementById('getNodeId').value = result.results[0].id;
+                }
+            } catch (error) {
+                log('searchOutput', 'Error: ' + error.message);
+            }
+        }
+
+        async function getNode() {
+            if (!api) {
+                log('getNodeOutput', 'Error: Memory Graph API not available');
+                return;
+            }
+
+            try {
+                const nodeId = document.getElementById('getNodeId').value;
+                const includeRelations = document.getElementById('includeRelations').checked;
+
+                if (!nodeId) {
+                    log('getNodeOutput', 'Error: Please enter a node ID');
+                    return;
+                }
+
+                log('getNodeOutput', 'Fetching node...');
+                const result = await api.getNode(nodeId, { includeRelations });
+                log('getNodeOutput', result);
+            } catch (error) {
+                log('getNodeOutput', 'Error: ' + error.message);
+            }
+        }
+
+        async function addEdge() {
+            if (!api) {
+                log('addEdgeOutput', 'Error: Memory Graph API not available');
+                return;
+            }
+
+            try {
+                const edge = {
+                    from: document.getElementById('edgeFrom').value,
+                    to: document.getElementById('edgeTo').value,
+                    relation: document.getElementById('edgeRelation').value,
+                    confidence: 1.0
+                };
+
+                if (!edge.from || !edge.to) {
+                    log('addEdgeOutput', 'Error: Please enter both node IDs');
+                    return;
+                }
+
+                log('addEdgeOutput', 'Creating edge...');
+                const result = await api.addEdge(edge);
+                log('addEdgeOutput', result);
+            } catch (error) {
+                log('addEdgeOutput', 'Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+
+</html>
