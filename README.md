@@ -2,7 +2,7 @@
 
 A production-quality Chrome Extension providing a universal, local-first, app-agnostic memory graph usable by any website or web app.
 
-## Features
+## Features 
 
 - **Universal Memory Graph**: Nodes (Concept, Person, Project, Note, Event) and typed edges
 - **User-Controlled Permissions**: No website has access by default; all access is user-approved
